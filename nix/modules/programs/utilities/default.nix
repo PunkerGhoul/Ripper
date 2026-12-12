@@ -18,6 +18,7 @@
   ];
 
   config.ripper.programs.packages = [
+    pkgs.qwen-code
     pkgs.curl
     pkgs.cron
     pkgs.wget
