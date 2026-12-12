@@ -66,6 +66,23 @@ in {
             done
           } >/dev/null 2>&1 &!
         }
+        # Supply sudo for user commands
+        sudonix() {
+          local executable
+          executable="$(command -v "$1")" || return 127
+          executable="$(readlink -f "$executable")" || return 127
+
+          case "$executable" in
+            /nix/store/*) ;;
+            *)
+              echo "Error: executable outside Nix store" >&2
+              return 1
+              ;;
+          esac
+
+          shift
+          sudo "$executable" "$@"
+        }
       '')
     ];
     shellAliases = {
@@ -74,6 +91,9 @@ in {
       '';
       zap = "/usr/local/bin/zap.sh";
       open = "${pkgs.xdg-utils}/bin/xdg-open";
+    };
+    dirHashes = {
+      dirseclists = "${pkgs.seclists}/share/wordlists/seclists";
     };
     autosuggestion.enable = true;
     syntaxHighlighting.enable = true;
