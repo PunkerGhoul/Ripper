@@ -32,6 +32,9 @@ let
     python313 = python;
     python3Packages = python.pkgs;
     python313Packages = python.pkgs;
+    tinysparql = prev.tinysparql.overrideAttrs (_: {
+      doCheck = false;
+    });
   });
 
   sageBase = lib.getOutput "out" (
