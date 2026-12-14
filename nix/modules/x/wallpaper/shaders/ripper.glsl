@@ -20,15 +20,18 @@ float noise(vec2 p) {
 }
 
 float fbm(vec2 p) {
-    float v = 0.0;
-    float a = 0.5;
-    mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+    const mat2 rot = mat2(
+         0.80, -0.60,
+         0.60,  0.80
+    );
 
-    for (int i = 0; i < 3; i++) {
-        v += a * noise(p);
-        p = rot * p * 2.05 + 17.3;
-        a *= 0.5;
-    }
+    float v = 0.5 * noise(p);
+
+    p = rot * p * 2.05 + 17.3;
+    v += 0.25 * noise(p);
+
+    p = rot * p * 2.05 + 17.3;
+    v += 0.125 * noise(p);
 
     return v;
 }

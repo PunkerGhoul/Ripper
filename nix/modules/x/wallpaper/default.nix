@@ -2,8 +2,28 @@
 
 let
   nixGL = import ../../nixgl { inherit pkgs nixGLCommand; };
-  neowallPackage = nixGL pkgs.neowall;
-  wallpaperWatchPackage = pkgs.rustPlatform.buildRustPackage {
+  neowallSourceArchive = pkgs.fetchurl {
+    url = "https://github.com/1ay1/neowall/archive/refs/tags/v0.7.2.tar.gz";
+    sha256 = "951223bc3d35c35034f6633408178e592d812d887e216440309e7f1d5da16ee5";
+  };
+  neowallSource = pkgs.runCommand "neowall-0.7.2-source" {
+    nativeBuildInputs = [ pkgs.gnutar pkgs.gzip ];
+  } ''
+    mkdir -p "$out"
+    tar -xzf ${neowallSourceArchive} --strip-components=1 -C "$out"
+  '';
+  neowallPackage = nixGL (pkgs.neowall.overrideAttrs (_: {
+    version = "0.7.2";
+    src = neowallSource;
+  }));
+
+  rustToolchain = pkgs.rust_1_99.packages.prebuilt;
+
+  rustPlatform = pkgs.makeRustPlatform {
+    inherit (rustToolchain) rustc cargo;
+  };
+
+  wallpaperWatchPackage = rustPlatform.buildRustPackage {
     pname = "ripper-wallpaper-watch";
     version = "0.1.0";
 
@@ -114,12 +134,13 @@ let
       neowall.shaderCode
     else
       defaultNeowallGlsl
-    );
+      );
+  # The 24 fps are reached and stable since the target is 48
   neowallConfig = neowall.config or ''
     default {
       shader ${neowallShaderName}
-      shader_speed ${toString (neowall.speed or 1.0)}
-      shader_fps 24
+      shader_speed ${toString (neowall.speed or 1)}
+      shader_fps 48
       vsync false
       show_fps ${lib.boolToString (neowall.showFps or false)}
     }
@@ -128,11 +149,35 @@ let
   startNeowallScript =
     if neowallEnable then ''
       start_neowall() {
+        runtime_dir="''${XDG_RUNTIME_DIR:-/tmp/ripper-runtime-$UID}"
+        mkdir -p "$runtime_dir"
+        exec 8>"$runtime_dir/ripper-neowall-start.lock"
+        if ! ${pkgs.util-linux}/bin/flock -n 8; then
+          echo "ripper-wallpaper: another start is already in progress"
+          return 0
+        fi
+
         echo "ripper-wallpaper: starting neowall"
         ${neowallPackage}/bin/neowall kill >/dev/null 2>&1 || true
+
+        user_id="$(${pkgs.coreutils}/bin/id -u)"
+        attempt=0
+        while ${pkgs.procps}/bin/pgrep -u "$user_id" -x neowall >/dev/null 2>&1 \
+          && [ "$attempt" -lt 30 ]; do
+          ${pkgs.coreutils}/bin/sleep 0.1
+          attempt=$((attempt + 1))
+        done
+
+        if ${pkgs.procps}/bin/pgrep -u "$user_id" -x neowall >/dev/null 2>&1; then
+          echo "ripper-wallpaper: old neowall process did not exit; forcing it to stop"
+          ${pkgs.procps}/bin/pkill -KILL -u "$user_id" -x neowall 2>/dev/null || true
+          ${pkgs.coreutils}/bin/sleep 0.1
+        fi
+
         ${pkgs.coreutils}/bin/nice -n ${toString (neowall.nice or 0)} \
-          ${neowallPackage}/bin/neowall &
+          ${neowallPackage}/bin/neowall 8>&- &
         pid="$!"
+        exec 8>&-
         ${pkgs.coreutils}/bin/sleep 0.35
 
         if kill -0 "$pid" 2>/dev/null; then
@@ -237,6 +282,10 @@ in
     if [ -n "$user_name" ]; then
       ${pkgs.procps}/bin/pkill -u "$user_name" -f ripper-wallpaper-resize-watch 2>/dev/null || true
       ${pkgs.procps}/bin/pkill -u "$user_name" -x ripper-wallpaper-watch 2>/dev/null || true
+    fi
+
+    if [ -n "''${DISPLAY:-}''${WAYLAND_DISPLAY:-}" ]; then
+      "$HOME/.local/bin/ripper-wallpaper-start" >/dev/null 2>&1 || true
     fi
 
     if [ -n "''${DISPLAY:-}" ] && [ -x "$HOME/.local/bin/ripper-wallpaper-resize-watch" ]; then
