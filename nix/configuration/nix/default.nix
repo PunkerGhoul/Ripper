@@ -10,6 +10,11 @@
     package = pkgs.nix;
     settings = {
       experimental-features = [ "nix-command" "flakes" ];
+      eval-cache = true;
+      max-jobs = "auto";
+      http-connections = 50;
+      download-attempts = 3;
+      connect-timeout = 5;
     };
     gc = {
       automatic = true;
