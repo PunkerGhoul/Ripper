@@ -41,8 +41,8 @@ PolicykitAgent::PolicykitAgent(QObject *parent)
     : PolkitQt1::Agent::Listener(parent),
       m_inProgress(false),
       m_inProgressAlert(false),
-      m_gui(nullptr),
-      m_infobox(nullptr)
+      m_gui(nullptr)
+      // m_infobox(nullptr)
 {
     PolkitQt1::UnixSessionSubject session(getpid());
     registerListener(session, QStringLiteral("/org/lxqt/PolicyKit1/AuthenticationAgent"));
@@ -55,7 +55,7 @@ PolicykitAgent::~PolicykitAgent()
         m_gui->blockSignals(true);
         m_gui->deleteLater();
     }
-    delete m_infobox;
+    //delete m_infobox;
     deleteSessions();
 }
 
@@ -240,11 +240,11 @@ void PolicykitAgent::completed(bool gainedAuthorization)
         if (!gainedAuthorization)
             m_gui->hide();
     }
-    if (m_infobox != nullptr){
+    /*if (m_infobox != nullptr){
       m_infobox->hide();
       delete m_infobox;
       m_infobox = nullptr;
-    }
+    }*/
 }
 
 void PolicykitAgent::showError(const QString &text)
