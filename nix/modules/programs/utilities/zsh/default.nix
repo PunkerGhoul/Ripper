@@ -93,6 +93,9 @@ in {
       zap = "/usr/local/bin/zap.sh";
       open = "${pkgs.xdg-utils}/bin/xdg-open";
     };
+    shellGlobalAliases = {
+      ROCKYOU = "${pkgs.rockyou}/share/wordlists/rockyou.txt";
+    };
     dirHashes = {
       dirseclists = "${pkgs.seclists}/share/wordlists/seclists";
     };
