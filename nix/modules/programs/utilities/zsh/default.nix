@@ -20,6 +20,7 @@ in {
       export PATH="$PATH:$HOME/Documents/Tools"
       export PATH="$PATH:$HOME/.local/bin"
       export FZF_BASE="${pkgs.fzf}/share/fzf"
+      export OCL_ICD_VENDORS="${pkgs.pocl}/etc/OpenCL/vendors"
 
       # Historial robusto: append incremental + lock para evitar corrupcion
       export HISTFILE="$ZDOTDIR/.zsh_history"
